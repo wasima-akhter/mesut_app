@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../../core/localization/context_extensions.dart';
+import '../../../../../core/localization/localization_provider.dart';
 import '../providers/create_project_provider.dart';
 import '../widgets/step_one_general_info.dart';
 import '../widgets/step_three_specs_schedule.dart';
@@ -13,6 +14,7 @@ class NewProjectPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(appLanguageProvider);
     final state = ref.watch(createProjectProvider);
 
     return Scaffold(

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../../core/localization/context_extensions.dart';
+import '../../../../../core/localization/localization_provider.dart';
 import '../../../../../core/localization/pending_refetch_controller.dart';
 import '../../../../../core/widgets/snack/app_snackbar.dart';
 import '../../../../../core/widgets/states/app_data_state.dart';
@@ -121,6 +122,7 @@ class _ProjectDatesTabViewState extends ConsumerState<ProjectDatesTabView> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(appLanguageProvider);
     final state = ref.watch(projectDatesProvider);
     final status = state.isLoading && state.items.isEmpty
         ? AppDataStatus.loading

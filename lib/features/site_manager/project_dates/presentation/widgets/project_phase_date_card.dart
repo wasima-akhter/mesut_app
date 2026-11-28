@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:intl/intl.dart';
 
+import '../../../../../core/extensions/date_time_extensions.dart';
 import '../../../../../core/localization/context_extensions.dart';
 import '../../../../../core/widgets/buttons/buttons.dart';
 import '../../../../shared/mobile_dashboard/presentation/utils/mobile_phase_localizer.dart';
@@ -110,8 +110,6 @@ class _ProjectPhaseDateCardState extends State<ProjectPhaseDateCard> {
     if (mounted) setState(() => _hasChanges = false);
   }
 
-  String _formatDate(DateTime date) => DateFormat('MMM d, yyyy').format(date);
-
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -149,7 +147,7 @@ class _ProjectPhaseDateCardState extends State<ProjectPhaseDateCard> {
               SizedBox(width: 8.w),
               Expanded(
                 child: Text(
-                  widget.phase.displayTitle,
+                  widget.phase.localizedTitle(context),
                   style: TextStyle(
                     fontSize: 17.5.sp,
                     fontWeight: FontWeight.w700,
@@ -160,7 +158,8 @@ class _ProjectPhaseDateCardState extends State<ProjectPhaseDateCard> {
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF3F4F6),
+                  color: MobilePhaseLocalizer.statusColor(widget.phase.status)
+                      .withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(4.r),
                 ),
                 child: Text(
@@ -170,7 +169,7 @@ class _ProjectPhaseDateCardState extends State<ProjectPhaseDateCard> {
                   style: TextStyle(
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFF4B5563),
+                    color: MobilePhaseLocalizer.statusColor(widget.phase.status),
                   ),
                 ),
               ),
@@ -225,7 +224,7 @@ class _ProjectPhaseDateCardState extends State<ProjectPhaseDateCard> {
               ),
               SizedBox(width: 6.w),
               Text(
-                _formatDate(date),
+                date.formatLocalized(),
                 style: TextStyle(
                   fontSize: 15.5.sp,
                   fontWeight: FontWeight.w600,

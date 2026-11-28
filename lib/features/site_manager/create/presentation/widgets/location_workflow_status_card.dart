@@ -37,10 +37,15 @@ class LocationWorkflowStatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final safePhase =
-        availablePhases.contains(phaseType) ? phaseType : availablePhases.first;
-    final safeStatus =
-        availableStatuses.contains(status) ? status : availableStatuses.first;
+    final normalizedPhase = phaseType.trim().toUpperCase();
+    final safePhase = availablePhases.contains(normalizedPhase)
+        ? normalizedPhase
+        : availablePhases.first;
+
+    final normalizedStatus = status.trim().toUpperCase();
+    final safeStatus = availableStatuses.contains(normalizedStatus)
+        ? normalizedStatus
+        : availableStatuses.first;
 
     return FormCard(
       child: Column(
@@ -96,7 +101,10 @@ class LocationWorkflowStatusCard extends StatelessWidget {
           items: items.map((item) {
             return DropdownMenuItem<String>(
               value: item,
-              child: Text(labelBuilder(item), style: TextStyle(fontSize: 16.sp)),
+              child: Text(
+                labelBuilder(item),
+                style: TextStyle(fontSize: 16.sp),
+              ),
             );
           }).toList(),
           onChanged: onChanged,

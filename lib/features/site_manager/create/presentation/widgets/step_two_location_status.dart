@@ -5,6 +5,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../../../../../core/helpers/location_permission_helper.dart';
 import '../../../../../core/localization/context_extensions.dart';
+import '../../../../../core/localization/localization_provider.dart';
 import '../../../../../core/widgets/snack/app_snackbar.dart';
 import '../providers/create_project_provider.dart';
 import 'create_project_form_helpers.dart';
@@ -116,6 +117,7 @@ class _StepTwoLocationStatusState extends ConsumerState<StepTwoLocationStatus> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(appLanguageProvider);
     final state = ref.watch(createProjectProvider);
 
     return ListView(

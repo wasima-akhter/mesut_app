@@ -634,7 +634,7 @@
     "siteManager.uploadPhotos": "Fotos hochladen",
     "siteManager.viewTimeLogs": "Detaillierte Zeiterfassung ansehen",
     "siteManager.weekRange": "Woche {week} • {range}",
-    "siteManager.workflowStatus": "Workflow-Status",
+    "siteManager.workflowStatus": "Arbeitsablaufstatus",
     "siteManager.workingTime": "Arbeitszeit",
     "siteManager.workingTimeDeductBreak": "Die Arbeitszeit wird nach Abzug der Pause automatisch berechnet.",
     "sync.actionManualTimeLog": "Manuelle Zeiterfassung",

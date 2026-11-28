@@ -28,15 +28,8 @@ class ScheduleItemCard extends StatelessWidget {
     'maintenance',
   ];
 
-  String _typeLabel(BuildContext context, String type) {
-    return switch (type.toLowerCase()) {
-      'erection' => context.loc.erectionPhase,
-      'dismantling' => context.loc.dismantlingPhase,
-      'standing' => context.loc.standingScaffold,
-      'maintenance' => context.loc.maintenance,
-      _ => MobilePhaseLocalizer.phaseType(context, type),
-    };
-  }
+  String _typeLabel(BuildContext context, String type) =>
+      MobilePhaseLocalizer.phaseType(context, type);
 
   Future<void> _pickDate(BuildContext context, bool isStart) async {
     final initialDate = isStart ? item.startDate : item.endDate;
@@ -77,6 +70,10 @@ class ScheduleItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final typeColor = MobilePhaseLocalizer.phaseColor(item.type);
+    final normalizedType = item.type.toLowerCase();
+    final safeType = availableTypes.contains(normalizedType)
+        ? normalizedType
+        : availableTypes.first;
 
     return FormCard(
       child: Column(
@@ -119,7 +116,7 @@ class ScheduleItemCard extends StatelessWidget {
             ],
           ),
           SizedBox(height: 10.h),
-          const FormFieldLabelSmall(label: 'Phase Type'),
+          FormFieldLabelSmall(label: context.loc.projectPhase),
           SizedBox(height: 6.h),
           Container(
             height: 44.h,
@@ -131,9 +128,7 @@ class ScheduleItemCard extends StatelessWidget {
             ),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
-                value: availableTypes.contains(item.type.toLowerCase())
-                    ? item.type.toLowerCase()
-                    : availableTypes.first,
+                value: safeType,
                 isExpanded: true,
                 items: availableTypes.map((t) {
                   return DropdownMenuItem<String>(
@@ -155,78 +150,18 @@ class ScheduleItemCard extends StatelessWidget {
           SizedBox(height: 10.h),
           Row(
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    FormFieldLabelSmall(label: context.loc.startDate),
-                    SizedBox(height: 6.h),
-                    GestureDetector(
-                      onTap: () => _pickDate(context, true),
-                      child: Container(
-                        padding: EdgeInsets.symmetric(
-                            horizontal: 10.w, vertical: 10.h),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: const Color(0xFFDCDCDC)),
-                          borderRadius: BorderRadius.circular(6.r),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.calendar_today_outlined,
-                                size: 14, color: Color(0xFF666666)),
-                            SizedBox(width: 6.w),
-                            Expanded(
-                              child: Text(
-                                item.startDate.formatLocalized(),
-                                style: TextStyle(
-                                  fontSize: 14.5.sp,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              _buildDateField(
+                context: context,
+                label: context.loc.startDate,
+                date: item.startDate,
+                onTap: () => _pickDate(context, true),
               ),
               SizedBox(width: 8.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    FormFieldLabelSmall(label: context.loc.endDate),
-                    SizedBox(height: 6.h),
-                    GestureDetector(
-                      onTap: () => _pickDate(context, false),
-                      child: Container(
-                        padding: EdgeInsets.symmetric(
-                            horizontal: 10.w, vertical: 10.h),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: const Color(0xFFDCDCDC)),
-                          borderRadius: BorderRadius.circular(6.r),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.calendar_today_outlined,
-                                size: 14, color: Color(0xFF666666)),
-                            SizedBox(width: 6.w),
-                            Expanded(
-                              child: Text(
-                                item.endDate.formatLocalized(),
-                                style: TextStyle(
-                                  fontSize: 14.5.sp,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              _buildDateField(
+                context: context,
+                label: context.loc.endDate,
+                date: item.endDate,
+                onTap: () => _pickDate(context, false),
               ),
             ],
           ),
@@ -264,7 +199,7 @@ class ScheduleItemCard extends StatelessWidget {
               ),
               SizedBox(width: 10.w),
               Text(
-                '${item.durationDays.round()} d',
+                context.loc.durationDays('${item.durationDays.round()}'),
                 style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700),
               ),
               SizedBox(width: 10.w),
@@ -287,6 +222,49 @@ class ScheduleItemCard extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDateField({
+    required BuildContext context,
+    required String label,
+    required DateTime date,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FormFieldLabelSmall(label: label),
+          SizedBox(height: 6.h),
+          GestureDetector(
+            onTap: onTap,
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 10.h),
+              decoration: BoxDecoration(
+                border: Border.all(color: const Color(0xFFDCDCDC)),
+                borderRadius: BorderRadius.circular(6.r),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.calendar_today_outlined,
+                      size: 14, color: Color(0xFF666666)),
+                  SizedBox(width: 6.w),
+                  Expanded(
+                    child: Text(
+                      date.formatLocalized(),
+                      style: TextStyle(
+                        fontSize: 14.5.sp,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),

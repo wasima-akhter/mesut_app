@@ -16,6 +16,7 @@ abstract final class MobilePhaseLocalizer {
       case 'STANDING_SCAFFOLD':
         return context.loc.standingScaffold;
       case 'MAINTENANCE':
+      case 'SCAFFOLD_MAINTENANCE':
         return context.loc.maintenancePhase;
       case 'TRANSPORT':
         return context.loc.get('activity.transport', 'Transport');
@@ -23,8 +24,22 @@ abstract final class MobilePhaseLocalizer {
       case 'INSPECTIONS':
         return context.loc.inspections;
       case 'PRECONSTRUCTION':
-      case 'ENQUIRY':
         return context.loc.preconstruction;
+      case 'ENQUIRY':
+        return context.loc.enquiry;
+      case 'COMPLETED':
+        return context.loc.completed;
+      case 'PLANNED':
+      case 'NOT_STARTED':
+        return context.loc.notStarted;
+      case 'IN_PROGRESS':
+        return context.loc.inProgress;
+      case 'ON_HOLD':
+        return context.loc.onHold;
+      case 'POSTPONED':
+        return context.loc.postponed;
+      case 'ACTIVE':
+        return context.loc.active;
       case 'OTHER':
       case 'OTHERS':
         return context.loc.otherActivity;
@@ -95,6 +110,8 @@ abstract final class MobilePhaseLocalizer {
     final normalized = rawStatus.trim().toUpperCase().replaceAll(' ', '_');
     switch (normalized) {
       case 'ENQUIRY':
+        return context.loc.enquiry;
+      case 'PRECONSTRUCTION':
         return context.loc.preconstruction;
       case 'QUOTATION':
         return context.loc.quotation;
@@ -122,6 +139,10 @@ abstract final class MobilePhaseLocalizer {
         return context.loc.running;
       case 'SUBMITTED':
         return context.loc.get('status.submitted', 'Submitted');
+      case 'ACTIVE':
+        return context.loc.active;
+      case 'OPEN':
+        return context.loc.open;
       default:
         return rawStatus;
     }
@@ -156,6 +177,10 @@ abstract final class MobilePhaseLocalizer {
         return const Color(0xFF16A34A);
       case 'REJECTED':
         return const Color(0xFFDC2626);
+      case 'ACTIVE':
+        return const Color(0xFF00A651);
+      case 'OPEN':
+        return const Color(0xFF2563EB);
       default:
         return const Color(0xFF475569);
     }

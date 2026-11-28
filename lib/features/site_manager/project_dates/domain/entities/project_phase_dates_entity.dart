@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../../../core/localization/app_localization.dart';
+import '../../../../../core/localization/context_extensions.dart';
 import '../../../../../core/localization/localization_meta.dart';
+import '../../../../shared/mobile_dashboard/presentation/utils/mobile_phase_localizer.dart';
 
 class ProjectPhaseDateItemEntity {
   final String id;
@@ -29,13 +32,32 @@ class ProjectPhaseDateItemEntity {
   final LocalizationMeta? localization;
 
   String get displayTitle {
+    final upper = type.toUpperCase();
+    if (upper.contains('ERECTION')) {
+      return AppLocalization.current.erectionSchedule;
+    }
+    if (upper.contains('DISMANTL')) {
+      return AppLocalization.current.dismantlingSchedule;
+    }
     final cleanType = type.replaceAll('_', ' ').toLowerCase();
-    if (cleanType.isEmpty) return 'Phase Schedule';
+    if (cleanType.isEmpty) return AppLocalization.current.navSchedule;
     final capitalized = cleanType.split(' ').map((w) {
       if (w.isEmpty) return '';
       return w[0].toUpperCase() + w.substring(1);
     }).join(' ');
-    return '$capitalized Schedule';
+    return '$capitalized - ${AppLocalization.current.navSchedule}';
+  }
+
+  String localizedTitle(BuildContext context) {
+    final upper = type.toUpperCase();
+    if (upper.contains('ERECTION')) {
+      return context.loc.erectionSchedule;
+    }
+    if (upper.contains('DISMANTL')) {
+      return context.loc.dismantlingSchedule;
+    }
+    final phaseName = MobilePhaseLocalizer.phaseType(context, type);
+    return '$phaseName - ${context.loc.navSchedule}';
   }
 
   IconData get iconData {

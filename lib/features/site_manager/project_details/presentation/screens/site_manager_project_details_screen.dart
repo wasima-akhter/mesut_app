@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../../core/localization/context_extensions.dart';
+import '../../../../../core/localization/localization_provider.dart';
 import '../../../../../core/widgets/buttons/buttons.dart';
 import '../../../../../core/widgets/states/app_data_state.dart';
 import '../../../../../core/widgets/states/app_empty_widget.dart';
@@ -204,6 +205,7 @@ class _ProjectDetailsScreenState extends ConsumerState<ProjectDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(appLanguageProvider);
     final state = ref.watch(projectDetailsProvider);
     final hasValidDetails =
         state.details != null && state.details!.id == widget.projectId;
