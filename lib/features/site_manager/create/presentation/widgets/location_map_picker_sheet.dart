@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
+import '../../../../../core/helpers/location_permission_helper.dart';
 import '../../../../../core/localization/context_extensions.dart';
 import '../../../../../core/services/address_resolver_service.dart';
 import '../../../../../core/widgets/buttons/buttons.dart';
@@ -74,22 +75,17 @@ class _LocationMapPickerSheetState extends State<LocationMapPickerSheet> {
   }
 
   Future<void> _moveToCurrentLocation() async {
+    final ready = await LocationPermissionHelper.ensureLocationReady(
+      context,
+      actionDescription: context.loc.get(
+        'common.gpsLocation',
+        'Acquiring GPS location',
+      ),
+    );
+    if (!ready || !mounted) return;
+
     setState(() => _isLocating = true);
     final locationService = const LocationService();
-
-    var hasPermission = await locationService.hasLocationPermission();
-    if (!hasPermission) {
-      hasPermission = await locationService.requestLocationPermission();
-    }
-
-    if (!hasPermission) {
-      if (mounted) {
-        setState(() => _isLocating = false);
-        AppSnackBar.showError(context, context.loc.locationPermissionRequired);
-      }
-      return;
-    }
-
     final coordinate = await locationService.getCurrentLocation();
     if (!mounted) return;
     setState(() => _isLocating = false);
@@ -109,10 +105,8 @@ class _LocationMapPickerSheetState extends State<LocationMapPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final height = MediaQuery.sizeOf(context).height * 0.88;
-
     return Container(
-      height: height,
+      height: MediaQuery.sizeOf(context).height * 0.88,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(16.r)),

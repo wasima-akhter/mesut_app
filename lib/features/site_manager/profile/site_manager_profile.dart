@@ -22,24 +22,30 @@ class SiteManagerProfile extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: SingleChildScrollView(
+        child: CustomScrollView(
           physics: const BouncingScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(14.w, 14.h, 14.w, 30.h),
-          child: Column(
-            children: [
-              _buildHeader(context),
-              SizedBox(height: 22.h),
-              _buildProfileHeader(context, profile),
-              SizedBox(height: 20.h),
-              const MobileProfileStatsBanner(),
-              SizedBox(height: 16.h),
-              SiteManagerContactCard(
-                phone: profile?.phone ?? '',
-                email: profile?.email ?? '',
-                language: profile?.language ?? 'DE',
+          slivers: [
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(14.w, 14.h, 14.w, 30.h),
+              sliver: SliverList(
+                delegate: SliverChildListDelegate.fixed([
+                  _buildHeader(context),
+                  SizedBox(height: 22.h),
+                  _buildProfileHeader(context, profile),
+                  SizedBox(height: 20.h),
+                  const RepaintBoundary(child: MobileProfileStatsBanner()),
+                  SizedBox(height: 16.h),
+                  RepaintBoundary(
+                    child: SiteManagerContactCard(
+                      phone: profile?.phone ?? '',
+                      email: profile?.email ?? '',
+                      language: profile?.language ?? 'DE',
+                    ),
+                  ),
+                ]),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

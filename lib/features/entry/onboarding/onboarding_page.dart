@@ -24,21 +24,28 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
 
   int _currentPage = 0;
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    precacheImage(const AssetImage('assets/images/onboarding_1.jpg'), context);
+    precacheImage(const AssetImage('assets/images/onboarding_2.jpg'), context);
+  }
+
   List<_OnboardingItem> _getItems() {
     final loc = AppLocalization.current;
     return [
       _OnboardingItem(
-        image: 'assets/images/onboarding_1.png',
+        image: 'assets/images/onboarding_1.jpg',
         title: loc.onboarding1Title,
         description: loc.onboarding1Subtitle,
       ),
       _OnboardingItem(
-        image: 'assets/images/onboarding_2.png',
+        image: 'assets/images/onboarding_2.jpg',
         title: loc.onboarding2Title,
         description: loc.onboarding2Subtitle,
       ),
       _OnboardingItem(
-        image: 'assets/images/onboarding_2.png',
+        image: 'assets/images/onboarding_2.jpg',
         title: loc.onboarding3Title,
         description: loc.onboarding3Subtitle,
       ),
@@ -96,22 +103,27 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                   },
                   itemBuilder: (context, index) {
                     return Container(
-                      decoration: BoxDecoration(
-                        image: DecorationImage(
-                          image: AssetImage(items[index].image),
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                      child: SafeArea(
-                        child: Column(
-                          children: [
-                            _buildTopBar(),
+                      color: const Color(0xFF1A1A1A),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Image.asset(
+                            items[index].image,
+                            fit: BoxFit.cover,
+                            gaplessPlayback: true,
+                          ),
+                          SafeArea(
+                            child: Column(
+                              children: [
+                                _buildTopBar(),
 
-                            Expanded(
-                              child: _OnboardingContent(item: items[index]),
+                                Expanded(
+                                  child: _OnboardingContent(item: items[index]),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     );
                   },

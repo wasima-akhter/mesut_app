@@ -46,12 +46,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       }
     }
 
-    _emailController.text = _selectedRole == UserRole.employee
-        ? "employee@allround.com"
-        : "manager@allround.com";
-    _passwordController.text = _selectedRole == UserRole.employee
-        ? "Employee123!"
-        : "Manager123!";
+    if (kDebugMode) {
+      _emailController.text = _selectedRole == UserRole.employee
+          ? "employee@allround.com"
+          : "manager@allround.com";
+      _passwordController.text = _selectedRole == UserRole.employee
+          ? "Employee123!"
+          : "Manager123!";
+    }
   }
 
   @override

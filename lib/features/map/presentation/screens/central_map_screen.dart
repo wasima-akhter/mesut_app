@@ -6,8 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../../../../app/constants/route_constants.dart';
-import '../../../../app/theme/app_colors.dart';
 import '../../../../core/enums/app_enum.dart';
+import '../../../../core/helpers/location_permission_helper.dart';
 import '../../../../core/localization/context_extensions.dart';
 import '../../../../core/utils/logger.dart';
 import '../../domain/entities/map_location_entity.dart';
@@ -43,7 +43,7 @@ class _CentralMapScreenState extends ConsumerState<CentralMapScreen> {
     _diagnosticTimer = Timer(const Duration(seconds: 8), () {
       if (mounted && !_isMapInitialized) {
         AppLogger.warning(
-          'Google Maps view has not attached after 8s. Check API key enablement and device network.',
+          'Google Maps view has not attached after 8s. Check API key and network.',
           name: 'MAP',
         );
       }
@@ -71,55 +71,23 @@ class _CentralMapScreenState extends ConsumerState<CentralMapScreen> {
   }
 
   Future<void> _handleShowRoute(MapLocationEntity location) async {
-    final success = await ref.read(mapProvider.notifier).loadRouteTo(location);
-    if (!success && mounted) {
-      _showEnableLocationDialog();
-    }
+    final ready = await LocationPermissionHelper.ensureLocationReady(
+      context,
+      actionDescription:
+          context.loc.get('common.routeNavigation', 'Route navigation'),
+    );
+    if (!ready || !mounted) return;
+    await ref.read(mapProvider.notifier).loadRouteTo(location);
   }
 
-  void _showEnableLocationDialog() {
-    showDialog<void>(
-      context: context,
-      builder: (dialogCtx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
-        icon: Icon(Icons.location_off_outlined, size: 36.sp, color: AppColors.primary),
-        title: Text(
-          context.loc.locationPermissionRequired,
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w700),
-        ),
-        content: Text(
-          context.loc.locationPermissionMessage,
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 13.5.sp, color: AppColors.textSecondary),
-        ),
-        actionsAlignment: MainAxisAlignment.spaceEvenly,
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogCtx).pop(),
-            child: Text(context.loc.cancel, style: TextStyle(fontSize: 14.sp)),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.of(dialogCtx).pop();
-              final locationService = ref.read(locationServiceProvider);
-              final isGpsOn = await locationService.isLocationServiceEnabled();
-              if (!isGpsOn) {
-                await locationService.openLocationSettings();
-              } else {
-                await locationService.openSettings();
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
-            ),
-            child: Text(context.loc.settings, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600)),
-          ),
-        ],
-      ),
+  Future<void> _handleRecenter() async {
+    final ready = await LocationPermissionHelper.ensureLocationReady(
+      context,
+      actionDescription:
+          context.loc.get('common.myLocation', 'Finding your location'),
     );
+    if (!ready || !mounted) return;
+    await ref.read(mapProvider.notifier).recenterOnUser();
   }
 
   @override
@@ -132,7 +100,9 @@ class _CentralMapScreenState extends ConsumerState<CentralMapScreen> {
         mapState.selectedLocation != null || mapState.activeRoute != null;
     final onBack = hasSelection
         ? () => notifier.clearRouteOrSelection()
-        : (canPop ? () => context.pop() : null);
+        : (canPop
+            ? () => context.pop()
+            : (!isMulti ? () => notifier.resetToOverview() : null));
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -179,6 +149,7 @@ class _CentralMapScreenState extends ConsumerState<CentralMapScreen> {
             },
             onFilterChanged: notifier.setFilter,
             onBack: onBack,
+            onResetOverview: notifier.resetToOverview,
           ),
 
           // 3. Map Floating Controls (Recenter, Zoom, Map Type, Traffic)
@@ -187,7 +158,7 @@ class _CentralMapScreenState extends ConsumerState<CentralMapScreen> {
             top: isMulti ? 200.h : 130.h,
             child: RepaintBoundary(
               child: MapControls(
-                onRecenter: notifier.recenterOnUser,
+                onRecenter: _handleRecenter,
                 onZoomIn: () =>
                     _localMapController?.animateCamera(CameraUpdate.zoomIn()),
                 onZoomOut: () =>
@@ -207,7 +178,7 @@ class _CentralMapScreenState extends ConsumerState<CentralMapScreen> {
               right: 16.w,
               top: isMulti ? 195.h : 95.h,
               child: RepaintBoundary(
-                child: MapPermissionBanner(onEnable: notifier.recenterOnUser),
+                child: MapPermissionBanner(onEnable: _handleRecenter),
               ),
             ),
 
@@ -229,12 +200,13 @@ class _CentralMapScreenState extends ConsumerState<CentralMapScreen> {
                       )
                     : (mapState.selectedLocation != null
                         ? MapLocationCard(
-                            key: ValueKey('card_${mapState.selectedLocation!.id}'),
+                            key: ValueKey(
+                              'card_${mapState.selectedLocation!.id}',
+                            ),
                             location: mapState.selectedLocation!,
                             userLocation: mapState.userLocation,
-                            onRoute: () => _handleShowRoute(
-                              mapState.selectedLocation!,
-                            ),
+                            onRoute: () =>
+                                _handleShowRoute(mapState.selectedLocation!),
                             onOpenDetails: () => _onOpenProjectDetails(
                               mapState.selectedLocation!,
                             ),

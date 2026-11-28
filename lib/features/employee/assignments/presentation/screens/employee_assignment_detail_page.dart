@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../../app/constants/route_constants.dart';
 import '../../../../../app/theme/app_colors.dart';
+import '../../../../../core/helpers/location_permission_helper.dart';
 import '../../../../../core/localization/context_extensions.dart';
 import '../../../../../core/localization/pending_refetch_controller.dart';
 import '../../../../../core/widgets/buttons/buttons.dart';
@@ -42,7 +43,16 @@ class _AssignmentDetailsPageState extends ConsumerState<AssignmentDetailsPage> {
     });
   }
 
-  void _startTimer(BuildContext context, WidgetRef ref) {
+  Future<void> _startTimer(BuildContext context, WidgetRef ref) async {
+    final ready = await LocationPermissionHelper.ensureLocationReady(
+      context,
+      actionDescription: context.loc.get(
+        'common.startingTimer',
+        'Starting work timer',
+      ),
+    );
+    if (!ready || !context.mounted) return;
+
     final state = ref.read(assignmentDetailsProvider);
     final project = state.project;
     final fallback = state.fallbackAssignment;

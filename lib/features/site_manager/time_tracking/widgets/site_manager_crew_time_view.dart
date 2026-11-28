@@ -19,38 +19,34 @@ class SiteManagerCrewTimeView {
 
   static List<Widget> buildSlivers(BuildContext context, WidgetRef ref) {
     final projectsAsync = ref.watch(mobileProjectsProvider);
-    final projects =
-        projectsAsync.asData?.value ?? const <MobileProjectEntity>[];
+    final projects = projectsAsync.asData?.value ?? const <MobileProjectEntity>[];
     final seen = <String>{};
-    final validProjects = projects
-        .where((p) => p.id.isNotEmpty && seen.add(p.id))
-        .toList();
+    final validProjects = projects.where((p) => p.id.isNotEmpty && seen.add(p.id)).toList();
     final hasMore = ref.watch(mobileProjectsProvider.notifier).hasMore;
     final timeState = ref.watch(siteManagerTimeProvider);
     final notifier = ref.read(siteManagerTimeProvider.notifier);
 
-    final selectedProjectId =
-        validProjects.any((p) => p.id == timeState.selectedProject)
+    if (projects.isEmpty && !projectsAsync.isLoading) {
+      Future.microtask(() => ref.read(mobileProjectsProvider.notifier).refresh());
+    }
+
+    final selectedProjectId = validProjects.any((p) => p.id == timeState.selectedProject)
         ? timeState.selectedProject
         : (validProjects.isNotEmpty ? validProjects.first.id : '');
 
     if (selectedProjectId.isNotEmpty &&
-        ref.read(mobileCrewTimeProvider.notifier).projectId !=
-            selectedProjectId) {
+        ref.read(mobileCrewTimeProvider.notifier).projectId != selectedProjectId) {
       Future.microtask(() {
         if (timeState.selectedProject != selectedProjectId) {
           notifier.setSelectedProject(selectedProjectId);
         }
-        ref
-            .read(mobileCrewTimeProvider.notifier)
-            .load(projectId: selectedProjectId);
+        ref.read(mobileCrewTimeProvider.notifier).load(projectId: selectedProjectId);
       });
     }
 
     final crewTimeAsync = ref.watch(mobileCrewTimeProvider);
     final crewData = crewTimeAsync.asData?.value;
-    final crewMembers =
-        crewData?.crewBreakdown ?? const <MobileCrewMemberSummaryEntity>[];
+    final crewMembers = crewData?.crewBreakdown ?? const <MobileCrewMemberSummaryEntity>[];
 
     return [
       SliverPadding(
@@ -59,6 +55,7 @@ class SiteManagerCrewTimeView {
           child: _buildProjectDropdown(
             context,
             ref,
+            projectsAsync,
             validProjects,
             selectedProjectId,
             hasMore,
@@ -73,19 +70,14 @@ class SiteManagerCrewTimeView {
       SliverPadding(
         padding: EdgeInsets.fromLTRB(20.w, 22.h, 20.w, 0),
         sliver: SliverToBoxAdapter(
-          child: Text(
-            context.loc.crewBreakdown,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
+          child: Text(context.loc.crewBreakdown, style: Theme.of(context).textTheme.titleLarge),
         ),
       ),
       _buildCrewListSliver(
         context,
         crewTimeAsync,
         crewMembers,
-        () => ref
-            .read(mobileCrewTimeProvider.notifier)
-            .load(projectId: selectedProjectId),
+        () => ref.read(mobileCrewTimeProvider.notifier).load(projectId: selectedProjectId),
       ),
     ];
   }
@@ -93,21 +85,47 @@ class SiteManagerCrewTimeView {
   static Widget _buildProjectDropdown(
     BuildContext context,
     WidgetRef ref,
-    List<MobileProjectEntity> projects,
+    AsyncValue<List<MobileProjectEntity>> projectsAsync,
+    List<MobileProjectEntity> validProjects,
     String selectedProjectId,
     bool hasMore,
     SiteManagerTimeNotifier notifier,
   ) {
-    final seen = <String>{};
-    final validProjects = projects
-        .where((p) => p.id.isNotEmpty && seen.add(p.id))
-        .toList();
+    if (projectsAsync.isLoading && validProjects.isEmpty) {
+      return Container(
+        height: 48.h,
+        padding: EdgeInsets.symmetric(horizontal: 14.w),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(8.r),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 14.w,
+              height: 14.w,
+              child: const CircularProgressIndicator(strokeWidth: 2),
+            ),
+            SizedBox(width: 10.w),
+            Text(
+              context.loc.get('common.loading', 'Loading projects...'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      );
+    }
 
     if (validProjects.isEmpty) {
       return InputDecorator(
         decoration: InputDecoration(
           labelText: context.loc.project,
           hintText: context.loc.noProjectsFound,
+          suffixIcon: IconButton(
+            icon: const Icon(Icons.refresh, size: 18),
+            onPressed: () => ref.read(mobileProjectsProvider.notifier).refresh(),
+          ),
         ),
         child: Text(context.loc.noProjectsFound),
       );
@@ -120,25 +138,21 @@ class SiteManagerCrewTimeView {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          context.loc.project,
-          style: Theme.of(context).textTheme.labelLarge,
-        ),
+        Text(context.loc.project, style: Theme.of(context).textTheme.labelLarge),
         SizedBox(height: 6.h),
         DropdownButtonFormField<String>(
+          key: ValueKey('crew_project_dropdown_${effectiveValue}'),
           isExpanded: true,
-          initialValue: effectiveValue,
+          value: effectiveValue,
           decoration: InputDecoration(hintText: context.loc.selectProject),
           items: [
             ...validProjects.map((project) {
               return DropdownMenuItem<String>(
                 value: project.id,
-                child: Flexible(
-                  child: Text(
-                    project.name,
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 1,
-                  ),
+                child: Text(
+                  project.name,
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
                 ),
               );
             }),
@@ -186,10 +200,7 @@ class SiteManagerCrewTimeView {
       error: (e, _) => SliverToBoxAdapter(
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
-          child: AppErrorWidget(
-            error: e,
-            onRetry: onRetry,
-          ),
+          child: AppErrorWidget(error: e, onRetry: onRetry),
         ),
       ),
       data: (_) {
@@ -198,10 +209,7 @@ class SiteManagerCrewTimeView {
             child: Center(
               child: Padding(
                 padding: EdgeInsets.symmetric(vertical: 36.h),
-                child: Text(
-                  context.loc.noRecentLogs,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
+                child: Text(context.loc.noRecentLogs, style: Theme.of(context).textTheme.bodyMedium),
               ),
             ),
           );
@@ -222,14 +230,10 @@ class SiteManagerCrewTimeView {
     );
   }
 
-  static Widget _buildCrewSummary(
-    BuildContext context,
-    MobileCrewTimeEntity? data,
-  ) {
+  static Widget _buildCrewSummary(BuildContext context, MobileCrewTimeEntity? data) {
     final totalHours = data?.totalProjectHours ?? 0.0;
     final totalDuration = Duration(minutes: (totalHours * 60).round());
-    final activities =
-        data?.hoursByActivity ?? const <MobileCrewActivityHoursEntity>[];
+    final activities = data?.hoursByActivity ?? const <MobileCrewActivityHoursEntity>[];
 
     return Container(
       padding: EdgeInsets.all(18.w),
@@ -242,22 +246,16 @@ class SiteManagerCrewTimeView {
         children: [
           Text(
             context.loc.totalProjectHours,
-            style: Theme.of(
-              context,
-            ).textTheme.labelMedium?.copyWith(color: AppColors.neutral400),
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: AppColors.neutral400),
           ),
           SizedBox(height: 3.h),
           Text(
             totalDuration.formatCompactLocalized(),
-            style: Theme.of(
-              context,
-            ).textTheme.headlineSmall?.copyWith(color: AppColors.white),
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: AppColors.white),
           ),
           SizedBox(height: 14.h),
           ...activities.map((act) {
-            final ratio = totalHours > 0
-                ? (act.hours / totalHours).clamp(0.0, 1.0)
-                : 0.0;
+            final ratio = totalHours > 0 ? (act.hours / totalHours).clamp(0.0, 1.0) : 0.0;
             return SiteManagerCrewCard.crewProgress(
               context,
               activity: act.activityType,

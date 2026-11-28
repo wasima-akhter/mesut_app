@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import '../../../../../app/constants/route_constants.dart';
 import '../../../../../app/theme/app_colors.dart';
 import '../../../../../core/enums/app_enum.dart';
+import '../../../../../core/helpers/location_permission_helper.dart';
+import '../../../../../core/localization/context_extensions.dart';
 import '../../../../../core/localization/pending_refetch_controller.dart';
 import '../../../../../core/pagination/app_pagination_footer.dart';
 import '../../../../map/domain/entities/map_coordinate_entity.dart';
@@ -92,6 +94,15 @@ class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
   }
 
   Future<void> _startNewTimer(EmployeeAssignmentModel assignment) async {
+    final ready = await LocationPermissionHelper.ensureLocationReady(
+      context,
+      actionDescription: context.loc.get(
+        'common.startingTimer',
+        'Starting work timer',
+      ),
+    );
+    if (!ready || !mounted) return;
+
     ref.read(assignmentDetailsProvider.notifier).setAssignment(assignment);
     final targetPhaseId = assignment.phaseId?.isNotEmpty == true
         ? assignment.phaseId!

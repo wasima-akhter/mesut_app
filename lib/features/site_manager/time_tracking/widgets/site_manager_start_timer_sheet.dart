@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_radii.dart';
 import '../../../../core/enums/backend_enums.dart';
+import '../../../../core/helpers/location_permission_helper.dart';
 import '../../../../core/localization/context_extensions.dart';
 import '../../../../core/widgets/buttons/buttons.dart';
 import '../../../../core/widgets/snack/app_snackbar.dart';
@@ -243,9 +244,7 @@ class _SiteManagerStartTimerSheetState
         child: Text(context.loc.noPhases, style: Theme.of(context).textTheme.bodySmall),
       );
     }
-    final effectiveValue = phases.any((p) => p.id == _selectedPhaseId)
-        ? _selectedPhaseId
-        : phases.first.id;
+    final effectiveValue = phases.any((p) => p.id == _selectedPhaseId) ? _selectedPhaseId : phases.first.id;
 
     return DropdownButtonFormField<String>(
       key: ValueKey('start_phase_${_selectedProjectId}_$effectiveValue'),
@@ -256,15 +255,22 @@ class _SiteManagerStartTimerSheetState
         value: phase.id,
         child: Text(MobilePhaseLocalizer.phaseType(context, phase.type), overflow: TextOverflow.ellipsis, maxLines: 1),
       )).toList(),
-      onChanged: (val) {
-        if (val != null) setState(() => _selectedPhaseId = val);
-      },
+      onChanged: (val) { if (val != null) setState(() => _selectedPhaseId = val); },
     );
   }
 
   Future<void> _handleStartTimer(List<MobileProjectPhaseEntity> phases) async {
     final phase = phases.where((p) => p.id == _selectedPhaseId).firstOrNull;
     if (phase == null) return;
+
+    final ready = await LocationPermissionHelper.ensureLocationReady(
+      context,
+      actionDescription: context.loc.get(
+        'common.startingTimer',
+        'Starting work timer',
+      ),
+    );
+    if (!ready || !mounted) return;
 
     setState(() => _isLoading = true);
     try {

@@ -19,7 +19,7 @@ enum MapPurpose {
 }
 
 /// Strongly-typed request model passed when navigating to the map screen.
-class MapRequestEntity {
+class  MapRequestEntity {
   final UserRole role;
   final MapPurpose purpose;
   final String? title;
@@ -59,6 +59,26 @@ class MapRequestEntity {
       role: UserRole.siteManager,
       purpose: MapPurpose.multiLocation,
       title: 'Active Sites Map',
+      locations: locations,
+      filterCategory: initialFilter,
+      initialCameraTarget: const MapCoordinate(
+        latitude: 50.9375,
+        longitude: 6.9603,
+        name: 'Köln Center',
+      ),
+      initialZoom: 12.0,
+    );
+  }
+
+  /// Factory for Employee overview of all assigned project sites.
+  factory MapRequestEntity.employeeOverview({
+    List<MapLocationEntity> locations = const [],
+    String? initialFilter,
+  }) {
+    return MapRequestEntity(
+      role: UserRole.employee,
+      purpose: MapPurpose.multiLocation,
+      title: 'Assigned Sites Map',
       locations: locations,
       filterCategory: initialFilter,
       initialCameraTarget: const MapCoordinate(

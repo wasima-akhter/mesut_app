@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
+import '../../../../../core/helpers/location_permission_helper.dart';
 import '../../../../../core/localization/context_extensions.dart';
 import '../../../../../core/widgets/snack/app_snackbar.dart';
 import '../providers/create_project_provider.dart';
@@ -38,6 +39,15 @@ class _StepTwoLocationStatusState extends ConsumerState<StepTwoLocationStatus> {
   }
 
   Future<void> _handleUseCurrentLocation() async {
+    final ready = await LocationPermissionHelper.ensureLocationReady(
+      context,
+      actionDescription: context.loc.get(
+        'common.currentGpsLocation',
+        'Acquiring current GPS location',
+      ),
+    );
+    if (!ready || !mounted) return;
+
     setState(() => _isLocating = true);
     final success = await ref
         .read(createProjectProvider.notifier)

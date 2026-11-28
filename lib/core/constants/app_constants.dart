@@ -5,11 +5,11 @@ abstract final class AppConstants {
   static const String appName = 'Gerüstbau';
 
   // ==============================
-  // API Timeouts
+  // API Timeouts (Tuned for responsive fail-fast on patchy mobile networks)
   // ==============================
-  static const Duration connectTimeout = Duration(seconds: 30);
-  static const Duration receiveTimeout = Duration(seconds: 30);
-  static const Duration sendTimeout = Duration(seconds: 30);
+  static const Duration connectTimeout = Duration(seconds: 10);
+  static const Duration receiveTimeout = Duration(seconds: 15);
+  static const Duration sendTimeout = Duration(seconds: 15);
 
   // ==============================
   // Pagination & Cache

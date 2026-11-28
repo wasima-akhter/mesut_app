@@ -1,4 +1,5 @@
 import 'package:construction_app/app/theme/app_colors.dart';
+import 'package:construction_app/core/helpers/location_permission_helper.dart';
 import 'package:construction_app/core/localization/context_extensions.dart';
 import 'package:construction_app/core/widgets/buttons/buttons.dart';
 import 'package:construction_app/core/widgets/snack/app_snackbar.dart';
@@ -43,6 +44,15 @@ class _EmployeeStartTimerSheetState
       AppSnackBar.showError(context, context.loc.selectProject);
       return;
     }
+
+    final ready = await LocationPermissionHelper.ensureLocationReady(
+      context,
+      actionDescription: context.loc.get(
+        'common.startingTimer',
+        'Starting work timer',
+      ),
+    );
+    if (!ready || !mounted) return;
 
     setState(() => _isSubmitting = true);
     final targetPhaseId = _selectedPhase!.phaseId.isNotEmpty

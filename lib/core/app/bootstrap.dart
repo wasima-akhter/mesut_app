@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -14,6 +14,7 @@ import '../services/notification_service.dart';
 import '../services/notification_socket_service.dart';
 import '../session/session_manager.dart';
 import '../storage/storage_provider.dart';
+import '../utils/logger.dart';
 import '../utils/performance_monitor.dart';
 
 Future<void> bootstrap({required Widget app}) async {
@@ -27,6 +28,7 @@ Future<void> bootstrap({required Widget app}) async {
 
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
+    AppLogger.error('Flutter Framework Error', error: details.exception, stackTrace: details.stack);
     if (kDebugMode) {
       debugPrint('Flutter error: ${details.exception}');
       debugPrintStack(stackTrace: details.stack);
@@ -34,11 +36,37 @@ Future<void> bootstrap({required Widget app}) async {
   };
 
   PlatformDispatcher.instance.onError = (error, stackTrace) {
+    AppLogger.error('Uncaught Application Error', error: error, stackTrace: stackTrace);
     if (kDebugMode) {
       debugPrint('Uncaught application error: $error');
       debugPrintStack(stackTrace: stackTrace);
     }
     return true;
+  };
+
+  ErrorWidget.builder = (FlutterErrorDetails details) {
+    if (kDebugMode) {
+      return ErrorWidget(details.exception);
+    }
+    return Material(
+      color: const Color(0xFFF8F9FA),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: const [
+              Icon(Icons.error_outline_rounded, color: Color(0xFFC8102E), size: 30),
+              SizedBox(height: 8),
+              Text(
+                'Something went wrong',
+                style: TextStyle(fontSize: 13, color: Color(0xFF666666), fontWeight: FontWeight.w500),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   };
 
   // Parallelize SharedPreferences initialization & base English localization

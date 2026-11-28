@@ -36,16 +36,31 @@ class AppNetworkImage extends StatelessWidget {
   final Widget? placeholder;
 
   /// Returns a disk-cached [ImageProvider] for use with [CircleAvatar] or [DecorationImage].
-  static ImageProvider? provider(String? url, {String? baseUrl}) {
+  static ImageProvider? provider(
+    String? url, {
+    String? baseUrl,
+    int? maxWidth,
+    int? maxHeight,
+  }) {
     if (url == null || url.trim().isEmpty) return null;
     final isNetwork = url.startsWith('http://') || url.startsWith('https://');
     if (!isNetwork && !url.startsWith('assets/')) {
       final file = File(url);
-      if (file.existsSync()) return FileImage(file);
+      if (file.existsSync()) {
+        return ResizeImage(
+          FileImage(file),
+          width: maxWidth ?? 600,
+          height: maxHeight ?? 600,
+        );
+      }
     }
     final resolved = ImageHelper.resolveNetworkUrl(value: url, baseUrl: baseUrl);
     if (resolved != null) {
-      return CachedNetworkImageProvider(resolved);
+      return ResizeImage(
+        CachedNetworkImageProvider(resolved),
+        width: maxWidth ?? 600,
+        height: maxHeight ?? 600,
+      );
     }
     return null;
   }
@@ -64,6 +79,10 @@ class AppNetworkImage extends StatelessWidget {
       return _buildContainer(child: _fallback());
     }
 
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final cacheW = _cacheDimension(width, dpr);
+    final cacheH = _cacheDimension(height, dpr);
+
     // Check if it's a local file path (avoid disk syscalls on network URLs)
     final isNetworkUrl =
         raw.startsWith('http://') || raw.startsWith('https://');
@@ -75,6 +94,8 @@ class AppNetworkImage extends StatelessWidget {
             file,
             width: width,
             height: height,
+            cacheWidth: cacheW,
+            cacheHeight: cacheH,
             fit: fit,
             errorBuilder: (_, _, _) => _fallback(),
           ),
@@ -90,10 +111,6 @@ class AppNetworkImage extends StatelessWidget {
     if (resolvedUrl == null) {
       return _buildContainer(child: _fallback());
     }
-
-    final dpr = MediaQuery.devicePixelRatioOf(context);
-    final cacheW = _cacheDimension(width, dpr);
-    final cacheH = _cacheDimension(height, dpr);
 
     return _buildContainer(
       child: CachedNetworkImage(

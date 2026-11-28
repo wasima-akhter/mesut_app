@@ -27,6 +27,8 @@ import '../../site_manager/offline_sync/providers/site_manager_sync_provider.dar
 import '../../site_manager/offline_sync/widgets/site_manager_sync_banner.dart';
 import '../../site_manager/projects/presentation/screens/site_manager_projects_page.dart';
 import '../../site_manager/time_tracking/site_manager_time_tracking_page.dart';
+import '../../map/domain/entities/map_request_entity.dart';
+import '../../map/presentation/providers/map_provider.dart';
 import 'bottom_nav_tabs.dart';
 import 'navigation_provider.dart';
 
@@ -237,6 +239,12 @@ class _NavigationPageState extends ConsumerState<NavigationPage> {
         behavior: HitTestBehavior.opaque,
         onTap: () {
           ref.read(navigationProvider.notifier).changeTab(index);
+          if (index == 2 && ref.read(userRoleProvider) == UserRole.siteManager) {
+            final purpose = ref.read(mapProvider).request.purpose;
+            if (purpose != MapPurpose.multiLocation) {
+              ref.read(mapProvider.notifier).resetToOverview();
+            }
+          }
         },
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

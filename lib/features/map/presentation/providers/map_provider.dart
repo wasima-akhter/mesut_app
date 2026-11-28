@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
+import '../../../../core/enums/app_enum.dart';
 import '../../../../core/utils/logger.dart';
 import '../../domain/entities/map_location_entity.dart';
 import '../../domain/entities/map_request_entity.dart';
@@ -32,15 +33,12 @@ class MapNotifier extends Notifier<MapState> {
 
   void attachMapController(GoogleMapController controller) {
     _controller = controller;
-    AppLogger.info('GoogleMapController attached', name: 'MAP');
     _fitCameraToContent();
   }
 
   /// Primary initialization entry point with configurable [MapRequestEntity].
   Future<void> initialize(MapRequestEntity request) async {
     if (_isDisposed) return;
-    AppLogger.info('Init Map: role=${request.role}, purpose=${request.purpose}', name: 'MAP');
-
     final target = request.initialCameraTarget?.toLatLng() ??
         request.destination?.coordinate.toLatLng() ??
         MapCameraService.cologneCityCenter;
@@ -58,14 +56,13 @@ class MapNotifier extends Notifier<MapState> {
     try {
       final locationService = ref.read(locationServiceProvider);
       final repository = ref.read(mapRepositoryProvider);
-
       final hasPerm = await locationService.hasLocationPermission() ||
           await locationService.requestLocationPermission();
       final userCoord = (hasPerm || request.enableUserTracking) ? await locationService.getCurrentLocation() : null;
 
       final locations = request.locations.isNotEmpty
           ? request.locations
-          : (request.destination != null
+          : (request.destination != null && request.purpose != MapPurpose.multiLocation
               ? [request.destination!]
               : await repository.getLocations(role: request.role, category: request.filterCategory, search: state.searchQuery));
 
@@ -79,12 +76,7 @@ class MapNotifier extends Notifier<MapState> {
         );
       }
 
-      final filtered = MapFilterHelper.applyFilterAndSearch(
-        locations,
-        state.selectedFilter,
-        state.searchQuery,
-      );
-
+      final filtered = MapFilterHelper.applyFilterAndSearch(locations, state.selectedFilter, state.searchQuery);
       final markers = ref.read(mapMarkerServiceProvider).buildMapMarkers(
             locations: filtered,
             request: request,
@@ -110,16 +102,27 @@ class MapNotifier extends Notifier<MapState> {
       }
     } catch (e, st) {
       AppLogger.error('Failed to init map', error: e, stackTrace: st, name: 'MAP');
-      if (!_isDisposed) {
-        state = state.copyWith(status: MapStatus.error, errorMessage: e.toString());
-      }
+      if (!_isDisposed) state = state.copyWith(status: MapStatus.error, errorMessage: e.toString());
     }
+  }
+
+  /// Resets the map to the full overview mode showing all project locations.
+  Future<void> resetToOverview({UserRole? role}) async {
+    if (_isDisposed) return;
+    final targetRole = role ?? state.request.role;
+    final req = targetRole == UserRole.siteManager
+        ? MapRequestEntity.siteManagerOverview()
+        : MapRequestEntity.employeeOverview();
+    await initialize(req);
   }
 
   /// Selects a location on the map. Passing null resets back to all sites.
   void selectLocation(MapLocationEntity? location) {
     if (_isDisposed) return;
-    AppLogger.info('Selected location: ${location?.title}', name: 'MAP');
+    if (location == null && (state.request.purpose != MapPurpose.multiLocation || state.allLocations.length <= 1)) {
+      unawaited(resetToOverview());
+      return;
+    }
     state = state.copyWith(
       selectedLocation: location,
       clearSelectedLocation: location == null,
@@ -127,7 +130,6 @@ class MapNotifier extends Notifier<MapState> {
       polylines: location == null ? const {} : state.polylines,
     );
     _updateMarkers();
-
     if (location != null && location.hasValidCoordinates && _controller != null) {
       _controller?.animateCamera(CameraUpdate.newLatLngZoom(location.coordinate.toLatLng(), 15.0));
     } else if (location == null) {
@@ -138,7 +140,10 @@ class MapNotifier extends Notifier<MapState> {
   /// Clears active route and selected location, resetting view back to all projects.
   void clearRouteOrSelection() {
     if (_isDisposed) return;
-    AppLogger.info('Reset map: clear route and selection', name: 'MAP');
+    if (state.request.purpose != MapPurpose.multiLocation || state.allLocations.length <= 1) {
+      unawaited(resetToOverview());
+      return;
+    }
     state = state.copyWith(clearActiveRoute: true, clearSelectedLocation: true, polylines: const {});
     _updateMarkers();
     _fitCameraToContent();
@@ -147,7 +152,6 @@ class MapNotifier extends Notifier<MapState> {
   /// Sets category filter chip and fetches matching projects from API.
   Future<void> setFilter(String filter) async {
     if (_isDisposed) return;
-    AppLogger.info('Filter changed to: $filter', name: 'MAP');
     state = state.copyWith(selectedFilter: filter, clearSelectedLocation: true);
     await _reloadLocations();
   }
@@ -168,11 +172,7 @@ class MapNotifier extends Notifier<MapState> {
       final repository = ref.read(mapRepositoryProvider);
       final locations = state.request.locations.isNotEmpty
           ? MapFilterHelper.applyFilterAndSearch(state.request.locations, state.selectedFilter, state.searchQuery)
-          : await repository.getLocations(
-              role: state.request.role,
-              category: state.selectedFilter,
-              search: state.searchQuery,
-            );
+          : await repository.getLocations(role: state.request.role, category: state.selectedFilter, search: state.searchQuery);
 
       if (_isDisposed) return;
       final markers = ref.read(mapMarkerServiceProvider).buildMapMarkers(
@@ -184,15 +184,8 @@ class MapNotifier extends Notifier<MapState> {
             onLocationTap: selectLocation,
           );
 
-      state = state.copyWith(
-        allLocations: locations,
-        filteredLocations: locations,
-        markers: markers,
-      );
-
-      if (state.selectedLocation == null) {
-        _fitCameraToContent();
-      }
+      state = state.copyWith(allLocations: locations, filteredLocations: locations, markers: markers);
+      if (state.selectedLocation == null) _fitCameraToContent();
     } catch (e, st) {
       AppLogger.error('Failed to reload map', error: e, stackTrace: st, name: 'MAP');
     }
@@ -214,7 +207,6 @@ class MapNotifier extends Notifier<MapState> {
         }
       }
     }
-
     await ref.read(mapCameraServiceProvider).recenterOnUserOrFallback(
           controller: _controller,
           userLocation: coord,
@@ -223,15 +215,13 @@ class MapNotifier extends Notifier<MapState> {
   }
 
   /// Loads turn-by-turn route to a specific destination.
-  /// Requests location permission and queries GPS sensor if not yet acquired.
   Future<bool> loadRouteTo(MapLocationEntity destination) async {
     if (_isDisposed) return false;
     try {
       var userCoord = state.userLocation;
       if (userCoord == null || !userCoord.isValid) {
         final locService = ref.read(locationServiceProvider);
-        final hasPerm = await locService.hasLocationPermission() ||
-            await locService.requestLocationPermission();
+        final hasPerm = await locService.hasLocationPermission() || await locService.requestLocationPermission();
         state = state.copyWith(hasLocationPermission: hasPerm);
         if (hasPerm) {
           userCoord = await locService.getCurrentLocation();
@@ -241,7 +231,6 @@ class MapNotifier extends Notifier<MapState> {
           }
         }
       }
-
       if (userCoord == null || !userCoord.isValid) return false;
 
       final route = await ref.read(mapRepositoryProvider).getRoute(
@@ -250,7 +239,6 @@ class MapNotifier extends Notifier<MapState> {
             title: 'Route to ${destination.title}',
           );
       state = state.copyWith(activeRoute: route, selectedLocation: destination, polylines: _generatePolylines(route));
-
       _updateMarkers();
       _fitCameraToContent();
       return true;

@@ -21,6 +21,14 @@ class ChooseLanguagePage extends ConsumerStatefulWidget {
 
 class _ChooseLanguagePageState extends ConsumerState<ChooseLanguagePage> {
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Warm up onboarding images in background so onboarding is instant
+    precacheImage(const AssetImage('assets/images/onboarding_1.jpg'), context);
+    precacheImage(const AssetImage('assets/images/onboarding_2.jpg'), context);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final currentLanguage = ref.watch(appLanguageProvider);
     final languages = ref.watch(enabledLanguagesProvider);

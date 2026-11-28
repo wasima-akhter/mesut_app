@@ -29,49 +29,57 @@ class ProjectDetailsOverviewTab extends StatelessWidget {
       child: RefreshIndicator(
         color: const Color(0xFFC8102E),
         onRefresh: onRefresh,
-        child: ListView(
+        child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(
             parent: BouncingScrollPhysics(),
           ),
-          padding: EdgeInsets.fromLTRB(10.w, 10.h, 10.w, 32.h),
-          children: [
-            RepaintBoundary(child: ProjectDetailsHoursCard(details: details)),
-            SizedBox(height: 10.h),
-            RepaintBoundary(
-              child: ProjectDetailsCustomerCard(customer: details.customer),
-            ),
-            SizedBox(height: 10.h),
-            RepaintBoundary(
-              child: ProjectDetailsMapCard(
-                projectId: details.id,
-                coordinates: details.coordinates,
-                title: details.name,
+          slivers: [
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(10.w, 10.h, 10.w, 32.h),
+              sliver: SliverList(
+                delegate: SliverChildListDelegate.fixed([
+                  RepaintBoundary(
+                    child: ProjectDetailsHoursCard(details: details),
+                  ),
+                  SizedBox(height: 10.h),
+                  RepaintBoundary(
+                    child: ProjectDetailsCustomerCard(customer: details.customer),
+                  ),
+                  SizedBox(height: 10.h),
+                  RepaintBoundary(
+                    child: ProjectDetailsMapCard(
+                      projectId: details.id,
+                      coordinates: details.coordinates,
+                      title: details.name,
+                    ),
+                  ),
+                  SizedBox(height: 10.h),
+                  RepaintBoundary(
+                    child: ProjectDetailsScaffoldCard(
+                      scaffoldSpec: details.scaffoldSpecification,
+                      siteAccessCode: details.siteAccessCode,
+                      siteAccessNotes: details.siteAccessNotes,
+                    ),
+                  ),
+                  SizedBox(height: 10.h),
+                  RepaintBoundary(
+                    child: ProjectDetailsScheduleCard(
+                      scheduleData: details.scheduleData,
+                      phases: details.phases,
+                    ),
+                  ),
+                  SizedBox(height: 10.h),
+                  RepaintBoundary(
+                    child: ProjectDetailsInspectionCard(
+                      inspection: details.nextSafetyInspection,
+                    ),
+                  ),
+                  SizedBox(height: 10.h),
+                  RepaintBoundary(
+                    child: ProjectDetailsCrewCard(crew: details.crewBreakdown),
+                  ),
+                ]),
               ),
-            ),
-            SizedBox(height: 10.h),
-            RepaintBoundary(
-              child: ProjectDetailsScaffoldCard(
-                scaffoldSpec: details.scaffoldSpecification,
-                siteAccessCode: details.siteAccessCode,
-                siteAccessNotes: details.siteAccessNotes,
-              ),
-            ),
-            SizedBox(height: 10.h),
-            RepaintBoundary(
-              child: ProjectDetailsScheduleCard(
-                scheduleData: details.scheduleData,
-                phases: details.phases,
-              ),
-            ),
-            SizedBox(height: 10.h),
-            RepaintBoundary(
-              child: ProjectDetailsInspectionCard(
-                inspection: details.nextSafetyInspection,
-              ),
-            ),
-            SizedBox(height: 10.h),
-            RepaintBoundary(
-              child: ProjectDetailsCrewCard(crew: details.crewBreakdown),
             ),
           ],
         ),

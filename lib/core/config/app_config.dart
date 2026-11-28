@@ -25,9 +25,12 @@ class AppConfig {
     defaultValue: 'development',
   );
 
+  // Production Base URL: https://api.allround-geruestbau.de/api/v1
+  // Previous Local / Dev Base URL: https://allround.localbox.online/api/v1
   static const String _apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://allround.localbox.online/api/v1',
+    defaultValue: 'https://api.allround-geruestbau.de/api/v1',
+    // defaultValue: 'https://allround.localbox.online/api/v1', // Local dev URL
   );
 
   static AppConfig get current {
