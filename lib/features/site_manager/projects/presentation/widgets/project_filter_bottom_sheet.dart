@@ -3,7 +3,10 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../../core/localization/context_extensions.dart';
 import '../../../../../core/widgets/buttons/buttons.dart';
+import '../../../../shared/mobile_dashboard/presentation/utils/mobile_phase_localizer.dart';
+import '../models/filter_location_data.dart';
 import 'project_filter_controls.dart';
+import 'project_filter_location_section.dart';
 
 class ProjectFilterBottomSheet extends StatefulWidget {
   const ProjectFilterBottomSheet({
@@ -14,6 +17,10 @@ class ProjectFilterBottomSheet extends StatefulWidget {
     this.initialPriority = 'All',
     this.initialCustomerCategory = 'All',
     this.initialSortBy = 'Newest',
+    this.initialCountry,
+    this.initialCity,
+    this.initialLat,
+    this.initialLng,
   });
 
   final void Function({
@@ -22,6 +29,11 @@ class ProjectFilterBottomSheet extends StatefulWidget {
     required String priority,
     required String customerCategory,
     required String sortBy,
+    String? country,
+    String? city,
+    double? lat,
+    double? lng,
+    double? radiusKm,
   }) onApply;
 
   final List<String> initialPhases;
@@ -29,6 +41,10 @@ class ProjectFilterBottomSheet extends StatefulWidget {
   final String initialPriority;
   final String initialCustomerCategory;
   final String initialSortBy;
+  final String? initialCountry;
+  final String? initialCity;
+  final double? initialLat;
+  final double? initialLng;
 
   @override
   State<ProjectFilterBottomSheet> createState() =>
@@ -36,24 +52,22 @@ class ProjectFilterBottomSheet extends StatefulWidget {
 }
 
 class _ProjectFilterBottomSheetState extends State<ProjectFilterBottomSheet> {
-  final TextEditingController _citySearchController = TextEditingController();
-
-  final List<String> _phases = [
+  static const List<String> _phases = [
     'Erection',
     'Dismantling',
     'Standing Scaffolds',
     'Completed',
   ];
 
-  final List<String> _cities = [
-    'Cologne (Köln)',
-    'Düsseldorf',
-    'Bonn',
-    'Leverkusen',
+  static const _sortOptions = [
+    ('Newest', 'newest'),
+    ('Next inspection date', 'nextInspectionDate'),
+    ('Project name (a-z)', 'projectNameAz'),
   ];
 
   late final List<String> _selectedPhases;
-  late final List<String> _selectedCities;
+  late FilterCountry _selectedCountry;
+  FilterCity? _selectedCity;
   late String _selectedPriority;
   late String _selectedCustomerCategory;
   late String _selectedSortBy;
@@ -62,39 +76,52 @@ class _ProjectFilterBottomSheetState extends State<ProjectFilterBottomSheet> {
   void initState() {
     super.initState();
     _selectedPhases = List<String>.from(widget.initialPhases);
-    _selectedCities = List<String>.from(widget.initialCities);
     _selectedPriority = widget.initialPriority;
     _selectedCustomerCategory = widget.initialCustomerCategory;
     _selectedSortBy = widget.initialSortBy;
-  }
 
-  @override
-  void dispose() {
-    _citySearchController.dispose();
-    super.dispose();
-  }
+    final initialCountryName = widget.initialCountry?.toLowerCase();
+    _selectedCountry = FilterLocationCatalog.countries.firstWhere(
+      (c) =>
+          c.name.toLowerCase() == initialCountryName ||
+          c.code.toLowerCase() == initialCountryName ||
+          c.localName.toLowerCase() == initialCountryName,
+      orElse: () => FilterLocationCatalog.defaultCountry,
+    );
 
-  List<String> get _filteredCities {
-    final query = _citySearchController.text.trim().toLowerCase();
-    if (query.isEmpty) return _cities;
-    return _cities.where((city) => city.toLowerCase().contains(query)).toList();
+    if (widget.initialLat != null && widget.initialLng != null) {
+      _selectedCity = FilterCity(
+        name: widget.initialCity ?? 'Selected Location',
+        lat: widget.initialLat!,
+        lng: widget.initialLng!,
+      );
+    } else if (widget.initialCity != null) {
+      _selectedCity = FilterLocationCatalog.findCity(widget.initialCity);
+    } else if (widget.initialCities.isNotEmpty) {
+      _selectedCity = FilterLocationCatalog.findCity(widget.initialCities.first);
+    }
   }
 
   void _resetAll() {
     setState(() {
       _selectedPhases.clear();
-      _selectedCities.clear();
+      _selectedCountry = FilterLocationCatalog.defaultCountry;
+      _selectedCity = null;
       _selectedPriority = 'All';
       _selectedCustomerCategory = 'All';
       _selectedSortBy = 'Newest';
-      _citySearchController.clear();
     });
   }
 
   void _applyFilters() {
     widget.onApply(
       phases: List<String>.from(_selectedPhases),
-      cities: List<String>.from(_selectedCities),
+      cities: _selectedCity != null ? [_selectedCity!.name] : [],
+      country: _selectedCountry.name,
+      city: _selectedCity?.name,
+      lat: _selectedCity?.lat,
+      lng: _selectedCity?.lng,
+      radiusKm: _selectedCity != null ? 25.0 : null,
       priority: _selectedPriority,
       customerCategory: _selectedCustomerCategory,
       sortBy: _selectedSortBy,
@@ -102,12 +129,56 @@ class _ProjectFilterBottomSheetState extends State<ProjectFilterBottomSheet> {
     Navigator.pop(context);
   }
 
+  Widget _buildTopBar(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 4.h),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 85.w,
+            child: GestureDetector(
+              onTap: _resetAll,
+              child: Text(
+                context.loc.resetAll,
+                style: TextStyle(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w500,
+                  color: const Color(0xFFC8102E),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Center(
+              child: Text(
+                context.loc.filterProjects,
+                style: TextStyle(
+                  fontSize: 20.sp,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF111111),
+                ),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 65.w,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: GestureDetector(
+                onTap: () => Navigator.pop(context),
+                child: Icon(Icons.close, size: 20.sp, color: const Color(0xFF333333)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * .92,
-      ),
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .92),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(18.r)),
@@ -125,53 +196,7 @@ class _ProjectFilterBottomSheetState extends State<ProjectFilterBottomSheet> {
                 borderRadius: BorderRadius.circular(10.r),
               ),
             ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 4.h),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 85.w,
-                    child: GestureDetector(
-                      onTap: _resetAll,
-                      child: Text(
-                        context.loc.resetAll,
-                        style: TextStyle(
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.w500,
-                          color: const Color(0xFFC8102E),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Center(
-                      child: Text(
-                        context.loc.filterProjects,
-                        style: TextStyle(
-                          fontSize: 20.sp,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF111111),
-                        ),
-                      ),
-                    ),
-                  ),
-                  SizedBox(
-                    width: 65.w,
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: GestureDetector(
-                        onTap: () => Navigator.pop(context),
-                        child: Icon(
-                          Icons.close,
-                          size: 20.sp,
-                          color: const Color(0xFF333333),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            _buildTopBar(context),
             Expanded(
               child: SingleChildScrollView(
                 padding: EdgeInsets.fromLTRB(14.w, 12.h, 14.w, 24.h),
@@ -181,118 +206,60 @@ class _ProjectFilterBottomSheetState extends State<ProjectFilterBottomSheet> {
                     FilterSectionTitle(title: context.loc.phase),
                     SizedBox(height: 8.h),
                     ..._phases.map(
-                      (phase) => FilterCheckboxRow(
-                        title: phase,
-                        isSelected: _selectedPhases.contains(phase),
-                        onTap: () {
-                          setState(() {
-                            if (_selectedPhases.contains(phase)) {
-                              _selectedPhases.remove(phase);
-                            } else {
-                              _selectedPhases.add(phase);
-                            }
-                          });
-                        },
+                      (p) => FilterCheckboxRow(
+                        title: MobilePhaseLocalizer.phaseType(context, p),
+                        isSelected: _selectedPhases.contains(p),
+                        onTap: () => setState(() => _selectedPhases.contains(p)
+                            ? _selectedPhases.remove(p)
+                            : _selectedPhases.add(p)),
                       ),
                     ),
                     SizedBox(height: 12.h),
-                    FilterSectionTitle(title: context.loc.cityOrLocation),
-                    SizedBox(height: 8.h),
-                    FilterCitySearchField(
-                      controller: _citySearchController,
-                      onChanged: (_) => setState(() {}),
-                    ),
-                    SizedBox(height: 6.h),
-                    ..._filteredCities.map(
-                      (city) => FilterCheckboxRow(
-                        title: city,
-                        isSelected: _selectedCities.contains(city),
-                        onTap: () {
-                          setState(() {
-                            if (_selectedCities.contains(city)) {
-                              _selectedCities.remove(city);
-                            } else {
-                              _selectedCities.add(city);
-                            }
-                          });
-                        },
-                      ),
+                    FilterLocationSection(
+                      selectedCountry: _selectedCountry,
+                      selectedCity: _selectedCity,
+                      onCountryChanged: (c) => setState(() => _selectedCountry = c),
+                      onCityChanged: (city) => setState(() => _selectedCity = city),
                     ),
                     SizedBox(height: 12.h),
                     FilterSectionTitle(title: context.loc.priority),
                     SizedBox(height: 8.h),
-                    Wrap(
-                      spacing: 8.w,
-                      runSpacing: 8.h,
-                      children: [
-                        FilterChipButton(
-                          label: context.loc.all,
-                          selected: _selectedPriority == 'All',
-                          onTap: () => setState(() => _selectedPriority = 'All'),
-                        ),
-                        FilterChipButton(
-                          label: context.loc.high,
-                          selected: _selectedPriority == 'High',
-                          textColor: const Color(0xFFC8102E),
-                          onTap: () => setState(() => _selectedPriority = 'High'),
-                        ),
-                        FilterChipButton(
-                          label: context.loc.medium,
-                          selected: _selectedPriority == 'Medium',
-                          textColor: const Color(0xFFFF9800),
-                          onTap: () => setState(() => _selectedPriority = 'Medium'),
-                        ),
-                        FilterChipButton(
-                          label: context.loc.low,
-                          selected: _selectedPriority == 'Low',
-                          onTap: () => setState(() => _selectedPriority = 'Low'),
-                        ),
+                    FilterChipGroup(
+                      selectedValue: _selectedPriority,
+                      onSelected: (v) => setState(() => _selectedPriority = v),
+                      options: [
+                        (context.loc.all, 'All', null),
+                        (context.loc.high, 'High', const Color(0xFFC8102E)),
+                        (context.loc.medium, 'Medium', const Color(0xFFFF9800)),
+                        (context.loc.low, 'Low', null),
                       ],
                     ),
                     SizedBox(height: 16.h),
                     FilterSectionTitle(title: context.loc.customerCategory),
                     SizedBox(height: 8.h),
-                    Wrap(
-                      spacing: 8.w,
-                      runSpacing: 8.h,
-                      children: [
-                        FilterChipButton(
-                          label: context.loc.all,
-                          selected: _selectedCustomerCategory == 'All',
-                          onTap: () => setState(() => _selectedCustomerCategory = 'All'),
-                        ),
-                        FilterChipButton(
-                          label: context.loc.commercial,
-                          selected: _selectedCustomerCategory == 'Commercial',
-                          onTap: () => setState(() => _selectedCustomerCategory = 'Commercial'),
-                        ),
-                        FilterChipButton(
-                          label: context.loc.private,
-                          selected: _selectedCustomerCategory == 'Private',
-                          onTap: () => setState(() => _selectedCustomerCategory = 'Private'),
-                        ),
+                    FilterChipGroup(
+                      selectedValue: _selectedCustomerCategory,
+                      onSelected: (v) => setState(() => _selectedCustomerCategory = v),
+                      options: [
+                        (context.loc.all, 'All', null),
+                        (context.loc.commercial, 'Commercial', null),
+                        (context.loc.private, 'Private', null),
                       ],
                     ),
                     SizedBox(height: 16.h),
                     FilterSectionTitle(title: context.loc.sortBy),
                     SizedBox(height: 8.h),
-                    FilterRadioRow(
-                      title: context.loc.newest,
-                      value: 'Newest',
-                      selectedSortBy: _selectedSortBy,
-                      onSelected: (v) => setState(() => _selectedSortBy = v),
-                    ),
-                    FilterRadioRow(
-                      title: context.loc.nextInspectionDate,
-                      value: 'Next inspection date',
-                      selectedSortBy: _selectedSortBy,
-                      onSelected: (v) => setState(() => _selectedSortBy = v),
-                    ),
-                    FilterRadioRow(
-                      title: context.loc.projectNameAz,
-                      value: 'Project name (a-z)',
-                      selectedSortBy: _selectedSortBy,
-                      onSelected: (v) => setState(() => _selectedSortBy = v),
+                    ..._sortOptions.map(
+                      (opt) => FilterRadioRow(
+                        title: opt.$2 == 'newest'
+                            ? context.loc.newest
+                            : (opt.$2 == 'nextInspectionDate'
+                                ? context.loc.nextInspectionDate
+                                : context.loc.projectNameAz),
+                        value: opt.$1,
+                        selectedSortBy: _selectedSortBy,
+                        onSelected: (v) => setState(() => _selectedSortBy = v),
+                      ),
                     ),
                     SizedBox(height: 20.h),
                     AppButton(

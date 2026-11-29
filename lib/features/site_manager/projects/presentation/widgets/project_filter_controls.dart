@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../../../core/localization/context_extensions.dart';
+
 class FilterSectionTitle extends StatelessWidget {
   final String title;
 
@@ -74,11 +76,13 @@ class FilterCheckboxRow extends StatelessWidget {
 class FilterCitySearchField extends StatelessWidget {
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
+  final String? hintText;
 
   const FilterCitySearchField({
     super.key,
     required this.controller,
     required this.onChanged,
+    this.hintText,
   });
 
   @override
@@ -94,7 +98,7 @@ class FilterCitySearchField extends StatelessWidget {
         onChanged: onChanged,
         style: TextStyle(fontSize: 15.sp),
         decoration: InputDecoration(
-          hintText: 'Search city...',
+          hintText: hintText ?? '${context.loc.searchCity}...',
           hintStyle: TextStyle(
             fontSize: 15.sp,
             color: const Color(0xFF888888),
@@ -145,6 +149,35 @@ class FilterChipButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class FilterChipGroup extends StatelessWidget {
+  final List<(String label, String value, Color? color)> options;
+  final String selectedValue;
+  final ValueChanged<String> onSelected;
+
+  const FilterChipGroup({
+    super.key,
+    required this.options,
+    required this.selectedValue,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 8.w,
+      runSpacing: 8.h,
+      children: options.map((opt) {
+        return FilterChipButton(
+          label: opt.$1,
+          selected: selectedValue == opt.$2,
+          textColor: opt.$3,
+          onTap: () => onSelected(opt.$2),
+        );
+      }).toList(),
     );
   }
 }
