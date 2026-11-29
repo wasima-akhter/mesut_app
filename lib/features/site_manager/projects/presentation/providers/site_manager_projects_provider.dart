@@ -14,6 +14,11 @@ class ProjectFilterState {
   final String customerCategory;
   final String sortBy;
   final String searchQuery;
+  final String? country;
+  final String? city;
+  final double? lat;
+  final double? lng;
+  final double? radiusKm;
 
   const ProjectFilterState({
     this.phases = const [],
@@ -22,6 +27,11 @@ class ProjectFilterState {
     this.customerCategory = 'All',
     this.sortBy = 'Newest',
     this.searchQuery = '',
+    this.country,
+    this.city,
+    this.lat,
+    this.lng,
+    this.radiusKm,
   });
 
   ProjectFilterState copyWith({
@@ -31,6 +41,12 @@ class ProjectFilterState {
     String? customerCategory,
     String? sortBy,
     String? searchQuery,
+    String? country,
+    String? city,
+    double? lat,
+    double? lng,
+    double? radiusKm,
+    bool clearLocation = false,
   }) {
     return ProjectFilterState(
       phases: phases ?? this.phases,
@@ -39,6 +55,11 @@ class ProjectFilterState {
       customerCategory: customerCategory ?? this.customerCategory,
       sortBy: sortBy ?? this.sortBy,
       searchQuery: searchQuery ?? this.searchQuery,
+      country: clearLocation ? null : (country ?? this.country),
+      city: clearLocation ? null : (city ?? this.city),
+      lat: clearLocation ? null : (lat ?? this.lat),
+      lng: clearLocation ? null : (lng ?? this.lng),
+      radiusKm: clearLocation ? null : (radiusKm ?? this.radiusKm),
     );
   }
 }
@@ -100,20 +121,13 @@ class SiteManagerProjectsNotifier extends Notifier<SiteManagerProjectsState> {
     return const SiteManagerProjectsState();
   }
 
-  String _mapTab(ProjectTab tab) {
-    switch (tab) {
-      case ProjectTab.all:
-        return 'ALL';
-      case ProjectTab.active:
-        return 'ACTIVE';
-      case ProjectTab.myProjects:
-        return 'MY_PROJECTS';
-      case ProjectTab.thisWeek:
-        return 'THIS_WEEK';
-      case ProjectTab.inspection:
-        return 'INSPECTION';
-    }
-  }
+  String _mapTab(ProjectTab tab) => switch (tab) {
+        ProjectTab.all => 'ALL',
+        ProjectTab.active => 'ACTIVE',
+        ProjectTab.myProjects => 'MY_PROJECTS',
+        ProjectTab.thisWeek => 'THIS_WEEK',
+        ProjectTab.inspection => 'INSPECTION',
+      };
 
   (List<String> phaseTypes, List<String> phaseStatuses) _mapPhases(
       List<String> phases) {
@@ -140,15 +154,11 @@ class SiteManagerProjectsNotifier extends Notifier<SiteManagerProjectsState> {
     return 'NEWEST';
   }
 
-  List<String>? _mapPriorities(String priority) {
-    if (priority == 'All' || priority.isEmpty) return null;
-    return [priority.toUpperCase()];
-  }
+  List<String>? _mapPriorities(String priority) =>
+      (priority == 'All' || priority.isEmpty) ? null : [priority.toUpperCase()];
 
-  List<String>? _mapCategories(String category) {
-    if (category == 'All' || category.isEmpty) return null;
-    return [category.toUpperCase()];
-  }
+  List<String>? _mapCategories(String category) =>
+      (category == 'All' || category.isEmpty) ? null : [category.toUpperCase()];
 
   Future<void> loadInitial({bool isRefresh = false}) async {
     state = state.copyWith(
@@ -168,6 +178,9 @@ class SiteManagerProjectsNotifier extends Notifier<SiteManagerProjectsState> {
             : (state.filterState.cities.isNotEmpty
                 ? state.filterState.cities.first
                 : null),
+        lat: state.filterState.lat,
+        lng: state.filterState.lng,
+        radiusKm: state.filterState.radiusKm,
         priorities: _mapPriorities(state.filterState.priority),
         categories: _mapCategories(state.filterState.customerCategory),
         sortBy: _mapSortBy(state.filterState.sortBy),
@@ -208,7 +221,12 @@ class SiteManagerProjectsNotifier extends Notifier<SiteManagerProjectsState> {
         phaseStatuses: phaseStatuses.isNotEmpty ? phaseStatuses : null,
         search: state.filterState.searchQuery.isNotEmpty
             ? state.filterState.searchQuery
-            : null,
+            : (state.filterState.cities.isNotEmpty
+                ? state.filterState.cities.first
+                : null),
+        lat: state.filterState.lat,
+        lng: state.filterState.lng,
+        radiusKm: state.filterState.radiusKm,
         priorities: _mapPriorities(state.filterState.priority),
         categories: _mapCategories(state.filterState.customerCategory),
         sortBy: _mapSortBy(state.filterState.sortBy),
@@ -239,6 +257,11 @@ class SiteManagerProjectsNotifier extends Notifier<SiteManagerProjectsState> {
     required String priority,
     required String customerCategory,
     required String sortBy,
+    String? country,
+    String? city,
+    double? lat,
+    double? lng,
+    double? radiusKm,
   }) {
     state = state.copyWith(
       filterState: state.filterState.copyWith(
@@ -247,6 +270,12 @@ class SiteManagerProjectsNotifier extends Notifier<SiteManagerProjectsState> {
         priority: priority,
         customerCategory: customerCategory,
         sortBy: sortBy,
+        country: country,
+        city: city,
+        lat: lat,
+        lng: lng,
+        radiusKm: radiusKm,
+        clearLocation: lat == null && lng == null,
       ),
     );
     loadInitial();

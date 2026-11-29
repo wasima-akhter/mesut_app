@@ -10,6 +10,7 @@ import '../../../../core/enums/app_enum.dart';
 import '../../../../core/helpers/location_permission_helper.dart';
 import '../../../../core/localization/context_extensions.dart';
 import '../../../../core/utils/logger.dart';
+import '../../../entry/nav/navigation_provider.dart';
 import '../../domain/entities/map_location_entity.dart';
 import '../../domain/entities/map_request_entity.dart';
 import '../providers/map_provider.dart';
@@ -98,13 +99,22 @@ class _CentralMapScreenState extends ConsumerState<CentralMapScreen> {
     final canPop = Navigator.of(context).canPop();
     final hasSelection =
         mapState.selectedLocation != null || mapState.activeRoute != null;
-    final onBack = hasSelection
-        ? () => notifier.clearRouteOrSelection()
-        : (canPop
-            ? () => context.pop()
-            : (!isMulti ? () => notifier.resetToOverview() : null));
 
-    return Scaffold(
+    final VoidCallback onBack = canPop
+        ? () => context.pop()
+        : () => ref.read(navigationProvider.notifier).goToTabHome();
+
+    return PopScope(
+      canPop: canPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (canPop) {
+          context.pop();
+        } else {
+          ref.read(navigationProvider.notifier).goToTabHome();
+        }
+      },
+      child: Scaffold(
       backgroundColor: Colors.white,
       body: Stack(
         children: [
@@ -237,6 +247,7 @@ class _CentralMapScreenState extends ConsumerState<CentralMapScreen> {
             ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 }

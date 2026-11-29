@@ -53,3 +53,5 @@ google_map_api_key.txt
 *firebase-adminsdk*.json
 *-adminsdk-*.json
 
+config.bat
+node_modules

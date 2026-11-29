@@ -89,6 +89,10 @@ class _SiteManagerProjectsPageState
           initialPriority: state.filterState.priority,
           initialCustomerCategory: state.filterState.customerCategory,
           initialSortBy: state.filterState.sortBy,
+          initialCountry: state.filterState.country,
+          initialCity: state.filterState.city,
+          initialLat: state.filterState.lat,
+          initialLng: state.filterState.lng,
           onApply:
               ({
                 required List<String> phases,
@@ -96,6 +100,11 @@ class _SiteManagerProjectsPageState
                 required String priority,
                 required String customerCategory,
                 required String sortBy,
+                String? country,
+                String? city,
+                double? lat,
+                double? lng,
+                double? radiusKm,
               }) {
                 ref
                     .read(siteManagerProjectsProvider.notifier)
@@ -105,6 +114,11 @@ class _SiteManagerProjectsPageState
                       priority: priority,
                       customerCategory: customerCategory,
                       sortBy: sortBy,
+                      country: country,
+                      city: city,
+                      lat: lat,
+                      lng: lng,
+                      radiusKm: radiusKm,
                     );
               },
         );
