@@ -93,10 +93,14 @@ class MapNotifier extends Notifier<MapState> {
           hasLocationPermission: hasPerm,
           allLocations: locations,
           filteredLocations: filtered,
-          selectedLocation: request.destination ?? (locations.length == 1 ? locations.first : null),
+          selectedLocation: request.destination ??
+              (locations.length == 1 ? locations.first : null),
+          clearSelectedLocation:
+              request.destination == null && locations.length != 1,
           activeRoute: route,
+          clearActiveRoute: route == null,
           markers: markers,
-          polylines: _generatePolylines(route),
+          polylines: route != null ? _generatePolylines(route) : const {},
         );
         _fitCameraToContent();
       }
@@ -113,6 +117,14 @@ class MapNotifier extends Notifier<MapState> {
     final req = targetRole == UserRole.siteManager
         ? MapRequestEntity.siteManagerOverview()
         : MapRequestEntity.employeeOverview();
+    state = state.copyWith(
+      request: req,
+      clearSelectedLocation: true,
+      clearActiveRoute: true,
+      selectedFilter: 'All',
+      searchQuery: '',
+      polylines: const {},
+    );
     await initialize(req);
   }
 
